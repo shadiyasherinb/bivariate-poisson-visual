@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bivariate Poisson Distribution — Interactive Visual Atlas</title>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-2: #0d9488;
+      --accent-3: #7c3aed;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0f766e 100%);
+      color: #ffffff;
+      padding: 2.5rem 1.5rem 2.2rem;
+      text-align: center;
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 0.25rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+    header h1 {
+      font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.4rem;
+    }
+    header p {
+      color: #cbd5e1;
+      max-width: 720px;
+      margin: 0 auto;
+      font-size: 1rem;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 3rem;
+    }
+    .top-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 980px) {
+      .top-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0.9rem 0 0.4rem;
+      color: #1e293b;
+    }
+    .control-group {
+      margin-bottom: 1rem;
+    }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: #334155;
+    }
+    .control-label span.val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      margin-top: 0.6rem;
+    }
+    .btn {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 0.45rem 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: #334155;
+      margin-top: 0.5rem;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .tab-btn {
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .plot-box {
+      width: 100%;
+      height: 490px;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      box-shadow: var(--shadow);
+    }
+    .metric .label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .metric .value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 0.15rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .small-plot {
+      width: 100%;
+      height: 300px;
+    }
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .formula-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      overflow-x: auto;
+      font-size: 0.93rem;
+      margin: 0.45rem 0 0.65rem;
+    }
+    .formula-box.teal { border-left-color: var(--accent-2); }
+    .formula-box.purple { border-left-color: var(--accent-3); }
+    ul.clean-list {
+      padding-left: 1.2rem;
+      color: #334155;
+      font-size: 0.92rem;
+    }
+    ul.clean-list li {
+      margin-bottom: 0.45rem;
+    }
+    .note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.45rem;
+    }
+    footer {
+      text-align: center;
+      padding: 1.75rem 1rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">ST2CT0324 Multivariate Distributions · Two Variables, One Picture</div>
+  <h1>Bivariate Poisson Distribution $\text{BP}(\lambda_1, \lambda_2, \lambda_3)$</h1>
+  <p>An interactive exploration of joint PMF, joint CDF, MGF, characteristic function, marginal distributions, conditional slices, and dependence structure via trivariate reduction.</p>
+</header>
+
+<div class="container">
+
+  <!-- Live Summary Measures -->
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="label">Mean &amp; Variance of X</div>
+      <div class="value" id="m-ex">4.50</div>
+      <div class="sub">$E(X) = \text{Var}(X) = \lambda_1 + \lambda_3$</div>
+    </div>
+    <div class="metric">
+      <div class="label">Mean &amp; Variance of Y</div>
+      <div class="value" id="m-ey">5.00</div>
+      <div class="sub">$E(Y) = \text{Var}(Y) = \lambda_2 + \lambda_3$</div>
+    </div>
+    <div class="metric">
+      <div class="label">Covariance</div>
+      <div class="value" id="m-cov">2.00</div>
+      <div class="sub">$\text{Cov}(X, Y) = \lambda_3 \ge 0$</div>
+    </div>
+    <div class="metric">
+      <div class="label">Correlation $\rho$</div>
+      <div class="value" id="m-rho">0.4216</div>
+      <div class="sub">$\frac{\lambda_3}{\sqrt{(\lambda_1+\lambda_3)(\lambda_2+\lambda_3)}}$</div>
+    </div>
+    <div class="metric">
+      <div class="label">Regression Slope $Y \mid X$</div>
+      <div class="value" id="m-slope">0.4444</div>
+      <div class="sub">$\beta_{Y|X} = \frac{\lambda_3}{\lambda_1+\lambda_3}$</div>
+    </div>
+  </div>
+
+  <!-- Main Interactive Panel -->
+  <div class="top-grid">
+    <div class="card">
+      <h2>Parameters &amp; Controls</h2>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>$\lambda_1$ (X-specific rate)</span>
+          <span class="val" id="val-l1">2.5</span>
+        </div>
+        <input type="range" id="l1" min="0.2" max="10" step="0.1" value="2.5" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>$\lambda_2$ (Y-specific rate)</span>
+          <span class="val" id="val-l2">3.0</span>
+        </div>
+        <input type="range" id="l2" min="0.2" max="10" step="0.1" value="3.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>$\lambda_3$ (Shared / covariance rate)</span>
+          <span class="val" id="val-l3">2.0</span>
+        </div>
+        <input type="range" id="l3" min="0.0" max="10" step="0.1" value="2.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Grid upper bound ($x, y \le M$)</span>
+          <span class="val" id="val-max">16</span>
+        </div>
+        <input type="range" id="gridMax" min="10" max="28" step="1" value="16" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Colour Scheme</span></div>
+        <select id="colorscale">
+          <option value="Viridis" selected>Viridis</option>
+          <option value="Plasma">Plasma</option>
+          <option value="Turbo">Turbo</option>
+          <option value="Portland">Portland</option>
+          <option value="Cividis">Cividis</option>
+          <option value="YlGnBu">YlGnBu</option>
+        </select>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="showFloor" checked />
+        <label for="showFloor">Project contours onto 3D floor</label>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="showRegLine" checked />
+        <label for="showRegLine">Overlay $E(Y \mid X=x)$ on 2D contour</label>
+      </div>
+
+      <h3>Quick Presets</h3>
+      <div class="presets">
+        <button class="btn" onclick="applyPreset(3.0, 3.0, 0.0)">Independent ($\lambda_3=0$)</button>
+        <button class="btn" onclick="applyPreset(2.5, 3.0, 2.0)">Moderate ($\rho \approx 0.42$)</button>
+        <button class="btn" onclick="applyPreset(1.0, 1.0, 5.0)">Strong ($\rho \approx 0.83$)</button>
+        <button class="btn" onclick="applyPreset(1.5, 6.0, 2.5)">Asymmetric Rates</button>
+      </div>
+
+      <p class="note">Tip: Drag to rotate the 3D surface, scroll to zoom, hover to read exact probabilities, and click the camera icon to export a PNG.</p>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-pmf3d" onclick="switchView('pmf3d')">Joint PMF (3D Surface)</button>
+        <button class="tab-btn" id="tab-pmf2d" onclick="switchView('pmf2d')">Joint PMF (2D Contour)</button>
+        <button class="tab-btn" id="tab-cdf3d" onclick="switchView('cdf3d')">Joint CDF (3D Surface)</button>
+        <button class="tab-btn" id="tab-cdf2d" onclick="switchView('cdf2d')">Joint CDF (2D Contour)</button>
+      </div>
+      <div id="main-plot" class="plot-box"></div>
+    </div>
+  </div>
+
+  <!-- Marginals -->
+  <div class="two-col">
+    <div class="card">
+      <h2>Marginal Distribution of $X$</h2>
+      <p class="note">$X = Z_1 + Z_3 \sim \text{Poisson}(\lambda_1 + \lambda_3)$</p>
+      <div id="plot-marg-x" class="small-plot"></div>
+    </div>
+    <div class="card">
+      <h2>Marginal Distribution of $Y$</h2>
+      <p class="note">$Y = Z_2 + Z_3 \sim \text{Poisson}(\lambda_2 + \lambda_3)$</p>
+      <div id="plot-marg-y" class="small-plot"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Conditional Slices -->
+  <div class="two-col">
+    <div class="card">
+      <h2>Conditional Slice: $Y \mid X = x_0$</h2>
+      <div class="control-group">
+        <div class="control-label">
+          <span>Fix $X = x_0$</span>
+          <span class="val" id="val-x0">4</span>
+        </div>
+        <input type="range" id="sliceX" min="0" max="16" step="1" value="4" />
+      </div>
+      <p class="note" id="cond-y-stats"></p>
+      <div id="plot-cond-y" class="small-plot"></div>
+    </div>
+
+    <div class="card">
+      <h2>Conditional Slice: $X \mid Y = y_0$</h2>
+      <div class="control-group">
+        <div class="control-label">
+          <span>Fix $Y = y_0$</span>
+          <span class="val" id="val-y0">5</span>
+        </div>
+        <input type="range" id="sliceY" min="0" max="16" step="1" value="5" />
+      </div>
+      <p class="note" id="cond-x-stats"></p>
+      <div id="plot-cond-x" class="small-plot"></div>
+    </div>
+  </div>
+
+  <!-- Mathematical Definitions -->
+  <div class="formula-grid">
+    <div class="card">
+      <h2>Trivariate Reduction &amp; Joint PMF</h2>
+      <p style="font-size:0.9rem; color:#334155;">Let $Z_1 \sim \text{Pois}(\lambda_1)$, $Z_2 \sim \text{Pois}(\lambda_2)$, and $Z_3 \sim \text{Pois}(\lambda_3)$ be mutually independent ($\lambda_1, \lambda_2 > 0,\; \lambda_3 \ge 0$). Set $X = Z_1 + Z_3$ and $Y = Z_2 + Z_3$.</p>
+      <div class="formula-box">
+        $$P(X=x, Y=y) = e^{-(\lambda_1+\lambda_2+\lambda_3)} \sum_{k=0}^{\min(x,y)} \frac{\lambda_1^{x-k}\lambda_2^{y-k}\lambda_3^k}{(x-k)!(y-k)!k!}$$
+      </div>
+      <h3>Joint CDF</h3>
+      <div class="formula-box teal">
+        $$F(x, y) = P(X \le x, Y \le y) = \sum_{u=0}^{\lfloor x \rfloor}\sum_{v=0}^{\lfloor y \rfloor} P(X=u, Y=v)$$
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>MGF &amp; Characteristic Function</h2>
+      <p style="font-size:0.9rem; color:#334155;">Using independence of $Z_1, Z_2, Z_3$, both transforms factor cleanly for all $t_1, t_2 \in \mathbb{R}$:</p>
+      <h3>Moment Generating Function (MGF)</h3>
+      <div class="formula-box purple">
+        $$M(t_1, t_2) = E\!\left[e^{t_1 X + t_2 Y}\right] = \exp\!\Big(\lambda_1(e^{t_1}-1) + \lambda_2(e^{t_2}-1) + \lambda_3(e^{t_1+t_2}-1)\Big)$$
+      </div>
+      <h3>Characteristic Function (CF)</h3>
+      <div class="formula-box purple">
+        $$\varphi(t_1, t_2) = E\!\left[e^{i(t_1 X + t_2 Y)}\right] = \exp\!\Big(\lambda_1(e^{i t_1}-1) + \lambda_2(e^{i t_2}-1) + \lambda_3(e^{i(t_1+t_2)}-1)\Big)$$
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Marginals &amp; Conditionals</h2>
+      <h3>Marginal Distributions</h3>
+      <div class="formula-box teal">
+        $$X \sim \text{Poisson}(\lambda_1 + \lambda_3), \qquad Y \sim \text{Poisson}(\lambda_2 + \lambda_3)$$
+      </div>
+      <h3>Conditional Distribution ($Y \mid X = x$)</h3>
+      <p style="font-size:0.88rem; color:#334155;">Convolution of $\text{Poisson}(\lambda_2)$ and $\text{Binomial}(x, p_1)$, where $p_1 = \frac{\lambda_3}{\lambda_1+\lambda_3}$:</p>
+      <div class="formula-box">
+        $$P(Y=y \mid X=x) = e^{-\lambda_2}\sum_{k=0}^{\min(x,y)} \binom{x}{k} p_1^k (1-p_1)^{x-k} \frac{\lambda_2^{y-k}}{(y-k)!}$$
+        $$E(Y \mid X=x) = \lambda_2 + p_1 x, \quad \text{Var}(Y \mid X=x) = \lambda_2 + x p_1(1-p_1)$$
+      </div>
+      <p class="note">By symmetry, $X \mid Y=y$ is the convolution of $\text{Poisson}(\lambda_1)$ and $\text{Binomial}(y, p_2)$ with $p_2 = \frac{\lambda_3}{\lambda_2+\lambda_3}$.</p>
+    </div>
+
+    <div class="card">
+      <h2>Effect of Parameters &amp; Applications</h2>
+      <ul class="clean-list">
+        <li><strong>Independence ($\lambda_3 = 0$):</strong> $\text{Cov}(X,Y) = 0$ and $\rho = 0$. Contours are symmetric around $(\lambda_1, \lambda_2)$ and $Y \mid X=x$ does not depend on $x$.</li>
+        <li><strong>Increasing $\lambda_3$:</strong> Strengthens positive correlation, stretches the joint PMF along the $y = x$ diagonal, and steepens the linear regression $E(Y \mid X=x)$.</li>
+        <li><strong>Changing $\lambda_1$ or $\lambda_2$:</strong> Shifts the peak along the $x$- or $y$-axis and increases marginal variance while diluting $\rho$ if $\lambda_3$ is fixed.</li>
+        <li><strong>Key Limitation:</strong> Trivariate reduction restricts $\text{Cov}(X, Y) = \lambda_3 \ge 0$, so it models only non-negative correlation.</li>
+        <li><strong>Applications:</strong> Goals scored by two teams in football matches, paired insurance claim counts, and disease/accident counts across adjacent regions.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- References -->
+  <div class="card">
+    <h2>References</h2>
+    <ul class="clean-list">
+      <li>Kocherlakota, S., &amp; Kocherlakota, K. (1992). <em>Bivariate Discrete Distributions</em>. Marcel Dekker, New York.</li>
+      <li>Johnson, N. L., Kotz, S., &amp; Balakrishnan, N. (1997). <em>Discrete Multivariate Distributions</em>. John Wiley &amp; Sons.</li>
+      <li>Holgate, P. (1964). Estimation for the bivariate Poisson distribution. <em>Biometrika</em>, 51(1/2), 241–245.</li>
+      <li>Karlis, D., &amp; Ntzoufras, I. (2003). Analysis of sports data by using bivariate Poisson models. <em>Journal of the Royal Statistical Society: Series D (The Statistician)</em>, 52(3), 381–393.</li>
+    </ul>
+  </div>
+
+</div>
+
+<footer>
+  Created by Shadiya Sherin B · M.Sc. Statistics with Data Science, Department of Statistics, RCSS, Cochin · Course: ST2CT0324 Multivariate Distributions
+</footer>
+
+<script>
+  let currentView = 'pmf3d';
+
+  // Precompute log-factorials up to 100
+  const logFact = [0];
+  for (let i = 1; i <= 100; i++) logFact[i] = logFact[i - 1] + Math.log(i);
+
+  function logPois(k, lam) {
+    if (lam === 0) return k === 0 ? 0 : -Infinity;
+    return -lam + k * Math.log(lam) - logFact[k];
+  }
+
+  function dbivpois(x, y, l1, l2, l3) {
+    const m = Math.min(x, y);
+    if (l3 === 0) {
+      return Math.exp(logPois(x, l1) + logPois(y, l2));
+    }
+    let sum = 0;
+    for (let k = 0; k <= m; k++) {
+      const lp = -(l1 + l2 + l3)
+        + (x - k) * Math.log(l1) - logFact[x - k]
+        + (y - k) * Math.log(l2) - logFact[y - k]
+        + k * Math.log(l3) - logFact[k];
+      sum += Math.exp(lp);
+    }
+    return sum;
+  }
+
+  function dpois(k, lam) {
+    return Math.exp(logPois(k, lam));
+  }
+
+  function condYgivenX(y, x0, l1, l2, l3) {
+    const px = dpois(x0, l1 + l3);
+    if (px < 1e-15) return 0;
+    return dbivpois(x0, y, l1, l2, l3) / px;
+  }
+
+  function condXgivenY(x, y0, l1, l2, l3) {
+    const py = dpois(y0, l2 + l3);
+    if (py < 1e-15) return 0;
+    return dbivpois(x, y0, l1, l2, l3) / py;
+  }
+
+  function switchView(view) {
+    currentView = view;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + view).classList.add('active');
+    updateAll();
+  }
+
+  function applyPreset(l1, l2, l3) {
+    document.getElementById('l1').value = l1;
+    document.getElementById('l2').value = l2;
+    document.getElementById('l3').value = l3;
+    updateAll();
+  }
+
+  function updateAll() {
+    const l1 = parseFloat(document.getElementById('l1').value);
+    const l2 = parseFloat(document.getElementById('l2').value);
+    const l3 = parseFloat(document.getElementById('l3').value);
+    const M = parseInt(document.getElementById('gridMax').value, 10);
+    const colorscale = document.getElementById('colorscale').value;
+    const showFloor = document.getElementById('showFloor').checked;
+    const showRegLine = document.getElementById('showRegLine').checked;
+
+    document.getElementById('val-l1').textContent = l1.toFixed(1);
+    document.getElementById('val-l2').textContent = l2.toFixed(1);
+    document.getElementById('val-l3').textContent = l3.toFixed(1);
+    document.getElementById('val-max').textContent = M;
+
+    // Sync conditional slice slider max
+    const sliceXEl = document.getElementById('sliceX');
+    const sliceYEl = document.getElementById('sliceY');
+    sliceXEl.max = M;
+    sliceYEl.max = M;
+    if (parseInt(sliceXEl.value, 10) > M) sliceXEl.value = M;
+    if (parseInt(sliceYEl.value, 10) > M) sliceYEl.value = M;
+    const x0 = parseInt(sliceXEl.value, 10);
+    const y0 = parseInt(sliceYEl.value, 10);
+    document.getElementById('val-x0').textContent = x0;
+    document.getElementById('val-y0').textContent = y0;
+
+    // Update summary metrics
+    const ex = l1 + l3;
+    const ey = l2 + l3;
+    const rho = l3 / Math.sqrt(ex * ey);
+    const slope = l3 / ex;
+    document.getElementById('m-ex').textContent = ex.toFixed(2);
+    document.getElementById('m-ey').textContent = ey.toFixed(2);
+    document.getElementById('m-cov').textContent = l3.toFixed(2);
+    document.getElementById('m-rho').textContent = rho.toFixed(4);
+    document.getElementById('m-slope').textContent = slope.toFixed(4);
+
+    // Compute PMF and CDF grids (z[y][x])
+    const vals = Array.from({ length: M + 1 }, (_, i) => i);
+    const pmf = Array.from({ length: M + 1 }, () => new Array(M + 1).fill(0));
+    const cdf = Array.from({ length: M + 1 }, () => new Array(M + 1).fill(0));
+
+    for (let y = 0; y <= M; y++) {
+      for (let x = 0; x <= M; x++) {
+        pmf[y][x] = dbivpois(x, y, l1, l2, l3);
+        const left = x > 0 ? cdf[y][x - 1] : 0;
+        const down = y > 0 ? cdf[y - 1][x] : 0;
+        const diag = (x > 0 && y > 0) ? cdf[y - 1][x - 1] : 0;
+        cdf[y][x] = pmf[y][x] + left + down - diag;
+      }
+    }
+
+    // Render Main Plot
+    const isCDF = currentView.startsWith('cdf');
+    const is3D = currentView.endsWith('3d');
+    const zData = isCDF ? cdf : pmf;
+    const zLabel = isCDF ? 'F(x, y)' : 'P(X=x, Y=y)';
+    const titleText = isCDF
+      ? `Joint CDF F(x, y) — BP(${l1.toFixed(1)}, ${l2.toFixed(1)}, ${l3.toFixed(1)})`
+      : `Joint PMF P(X=x, Y=y) — BP(${l1.toFixed(1)}, ${l2.toFixed(1)}, ${l3.toFixed(1)})`;
+
+    if (is3D) {
+      const trace = {
+        type: 'surface',
+        x: vals,
+        y: vals,
+        z: zData,
+        colorscale: colorscale,
+        contours: {
+          z: {
+            show: showFloor,
+            usecolormap: true,
+            highlightcolor: '#ffffff',
+            project: { z: showFloor }
+          }
+        },
+        hovertemplate: 'x = %{x}<br>y = %{y}<br>' + zLabel + ' = %{z:.5f}<extra></extra>'
+      };
+      const layout = {
+        title: { text: titleText, font: { size: 15 } },
+        margin: { l: 0, r: 0, b: 0, t: 40 },
+        scene: {
+          xaxis: { title: 'X' },
+          yaxis: { title: 'Y' },
+          zaxis: { title: zLabel },
+          camera: { eye: { x: 1.45, y: -1.55, z: 1.05 } }
+        }
+      };
+      Plotly.react('main-plot', [trace], layout, { responsive: true });
+    } else {
+      const traces = [{
+        type: 'contour',
+        x: vals,
+        y: vals,
+        z: zData,
+        colorscale: colorscale,
+        contours: { coloring: 'heatmap', showlabels: true, labelfont: { size: 10, color: '#fff' } },
+        colorbar: { title: zLabel },
+        hovertemplate: 'x = %{x}<br>y = %{y}<br>' + zLabel + ' = %{z:.5f}<extra></extra>'
+      }];
+
+      if (!isCDF && showRegLine) {
+        const regY = vals.map(x => l2 + (l3 / (l1 + l3)) * x);
+        traces.push({
+          type: 'scatter',
+          mode: 'lines',
+          x: vals,
+          y: regY,
+          name: 'E(Y | X = x)',
+          line: { color: '#ffffff', width: 2.5, dash: 'dash' }
+        });
+      }
+
+      const layout = {
+        title: { text: titleText, font: { size: 15 } },
+        margin: { l: 55, r: 20, b: 50, t: 45 },
+        xaxis: { title: 'X', range: [0, M] },
+        yaxis: { title: 'Y', range: [0, M] },
+        legend: { x: 0.02, y: 0.98, bgcolor: 'rgba(15,23,42,0.55)', font: { color: '#fff' } }
+      };
+      Plotly.react('main-plot', traces, layout, { responsive: true });
+    }
+
+    // Marginal Plots
+    const margX = vals.map(x => dpois(x, ex));
+    const margY = vals.map(y => dpois(y, ey));
+
+    Plotly.react('plot-marg-x', [{
+      type: 'bar',
+      x: vals,
+      y: margX,
+      marker: { color: '#2563eb' },
+      hovertemplate: 'x = %{x}<br>P(X=x) = %{y:.5f}<extra></extra>'
+    }], {
+      margin: { l: 50, r: 15, b: 40, t: 20 },
+      xaxis: { title: 'x' },
+      yaxis: { title: 'P(X = x)' }
+    }, { responsive: true });
+
+    Plotly.react('plot-marg-y', [{
+      type: 'bar',
+      x: vals,
+      y: margY,
+      marker: { color: '#0d9488' },
+      hovertemplate: 'y = %{x}<br>P(Y=y) = %{y:.5f}<extra></extra>'
+    }], {
+      margin: { l: 50, r: 15, b: 40, t: 20 },
+      xaxis: { title: 'y' },
+      yaxis: { title: 'P(Y = y)' }
+    }, { responsive: true });
+
+    // Conditional Slices
+    const condY = vals.map(y => condYgivenX(y, x0, l1, l2, l3));
+    const condX = vals.map(x => condXgivenY(x, y0, l1, l2, l3));
+
+    const p1 = l3 / (l1 + l3);
+    const meanYgX = l2 + p1 * x0;
+    const varYgX = l2 + x0 * p1 * (1 - p1);
+    document.getElementById('cond-y-stats').innerHTML =
+      `Conditional Mean: <strong>${meanYgX.toFixed(3)}</strong> &nbsp;|&nbsp; Conditional Variance: <strong>${varYgX.toFixed(3)}</strong>`;
+
+    const p2 = l3 / (l2 + l3);
+    const meanXgY = l1 + p2 * y0;
+    const varXgY = l1 + y0 * p2 * (1 - p2);
+    document.getElementById('cond-x-stats').innerHTML =
+      `Conditional Mean: <strong>${meanXgY.toFixed(3)}</strong> &nbsp;|&nbsp; Conditional Variance: <strong>${varXgY.toFixed(3)}</strong>`;
+
+    Plotly.react('plot-cond-y', [{
+      type: 'bar',
+      x: vals,
+      y: condY,
+      marker: { color: '#7c3aed' },
+      hovertemplate: 'y = %{x}<br>P(Y=y | X=' + x0 + ') = %{y:.5f}<extra></extra>'
+    }], {
+      margin: { l: 50, r: 15, b: 40, t: 20 },
+      xaxis: { title: 'y' },
+      yaxis: { title: `P(Y = y | X = ${x0})` }
+    }, { responsive: true });
+
+    Plotly.react('plot-cond-x', [{
+      type: 'bar',
+      x: vals,
+      y: condX,
+      marker: { color: '#ea580c' },
+      hovertemplate: 'x = %{x}<br>P(X=x | Y=' + y0 + ') = %{y:.5f}<extra></extra>'
+    }], {
+      margin: { l: 50, r: 15, b: 40, t: 20 },
+      xaxis: { title: 'x' },
+      yaxis: { title: `P(X = x | Y = ${y0})` }
+    }, { responsive: true });
+  }
+
+  ['l1', 'l2', 'l3', 'gridMax', 'colorscale', 'showFloor', 'showRegLine', 'sliceX', 'sliceY']
+    .forEach(id => document.getElementById(id).addEventListener('input', updateAll));
+
+  updateAll();
+</script>
+</body>
+</html>
